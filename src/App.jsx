@@ -1,0 +1,99 @@
+import { useState } from "react";
+import {
+  Activity, BarChart3, BrainCircuit, CalendarDays, Clapperboard,
+  Compass, LayoutDashboard, Lightbulb, Menu, Search, Settings,
+  Sparkles, Target, Youtube
+} from "lucide-react";
+import { isSupabaseConfigured } from "./lib/supabase";
+
+const navigation = [
+  { label: "Overview", icon: LayoutDashboard },
+  { label: "Channel research", icon: Youtube },
+  { label: "Competitors", icon: Compass },
+  { label: "Content ideas", icon: Lightbulb },
+  { label: "Video studio", icon: Clapperboard },
+  { label: "Analytics", icon: BarChart3 },
+  { label: "Settings", icon: Settings }
+];
+
+function App() {
+  const [active, setActive] = useState("Overview");
+  const [channelUrl, setChannelUrl] = useState("");
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark"><BrainCircuit size={22} /></div>
+          <div><strong>Growth Agent</strong><span>YouTube Intelligence</span></div>
+        </div>
+        <div className="workspace-label">WORKSPACE</div>
+        <nav>
+          {navigation.map(({ label, icon: Icon }) => (
+            <button key={label} className={active === label ? "nav-item active" : "nav-item"} onClick={() => setActive(label)}>
+              <Icon size={18} /><span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="status-dot" />
+          <span>Agent workspace</span>
+          <span className="version">v0.1</span>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <button className="mobile-menu" aria-label="Menu"><Menu size={20} /></button>
+          <div className="breadcrumb">Workspace <span>/</span> {active}</div>
+          <div className="topbar-right"><span className="status-pill"><span /> Setup in progress</span></div>
+        </header>
+
+        <section className="page-content">
+          <div className="welcome-row">
+            <div>
+              <div className="eyebrow"><Sparkles size={14} /> YOUR AI YOUTUBE PARTNER</div>
+              <h1>{active === "Overview" ? "Grow smarter. Create better." : active}</h1>
+              <p className="subtitle">Research your channel, understand competitors, and discover your next winning video.</p>
+            </div>
+            <div className="date-chip"><CalendarDays size={16} /> Your growth workspace</div>
+          </div>
+
+          {!isSupabaseConfigured && (
+            <div className="notice">
+              <Activity size={18} />
+              <div><strong>Database connection not configured</strong><p>The app interface is ready. Supabase will be connected after the project URL and public anon key are added securely in deployment settings.</p></div>
+            </div>
+          )}
+
+          <section className="connect-card">
+            <div className="connect-icon"><Youtube size={25} /></div>
+            <div className="connect-copy">
+              <span className="card-kicker">STEP 1 · CHANNEL BASELINE</span>
+              <h2>Start with your YouTube channel</h2>
+              <p>The agent must review your existing videos first, so it can avoid repeated topics and build ideas around what you have already published.</p>
+              <div className="channel-form">
+                <input value={channelUrl} onChange={e => setChannelUrl(e.target.value)} placeholder="Paste your YouTube channel URL or @handle" />
+                <button onClick={() => alert(channelUrl.trim() ? "Channel URL saved in this session. Connect Google/Supabase to begin importing channel data." : "Please enter your channel URL.")}>Add channel <span>→</span></button>
+              </div>
+              <small>Read-only research first. No video will be published without your approval.</small>
+            </div>
+            <div className="connect-art"><div className="art-ring"><Youtube size={42} /></div><div className="art-spark">✦</div></div>
+          </section>
+
+          <div className="section-heading"><div><h2>Agent workflow</h2><p>Designed to move from research to a publish-ready video.</p></div><span className="phase-label">FOUNDATION</span></div>
+          <div className="workflow-grid">
+            <article className="workflow-card"><div className="step-number">01</div><div className="workflow-icon purple"><Search size={20} /></div><h3>Study your channel</h3><p>Import published videos, titles, dates, and public performance data to prevent repetition.</p><span className="state">Next step</span></article>
+            <article className="workflow-card"><div className="step-number">02</div><div className="workflow-icon blue"><Target size={20} /></div><h3>Analyze competitors</h3><p>Review public videos, topics, titles, and view trends to identify content gaps.</p><span className="state planned">Planned</span></article>
+            <article className="workflow-card"><div className="step-number">03</div><div className="workflow-icon amber"><Lightbulb size={20} /></div><h3>Generate ideas</h3><p>Create differentiated concepts, hooks, scripts, and scene-by-scene plans.</p><span className="state planned">Planned</span></article>
+            <article className="workflow-card"><div className="step-number">04</div><div className="workflow-icon green"><Clapperboard size={20} /></div><h3>Prepare & publish</h3><p>Prepare production assets and request your approval before any upload.</p><span className="state planned">Planned</span></article>
+          </div>
+
+          <div className="bottom-note"><Activity size={16} /><span>Competitor private analytics are not accessible. The agent will use publicly available YouTube data and your own authorized channel analytics.</span></div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;

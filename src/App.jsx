@@ -59,6 +59,7 @@ function App() {
   const [scriptLength, setScriptLength] = useState("45");
   const [scriptText, setScriptText] = useState("");
   const [message, setMessage] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
   const [statsInput, setStatsInput] = useState({ views: "", subscribers: "", watchHours: "" });
 
   useEffect(() => {
@@ -87,28 +88,55 @@ function App() {
     notify("Competitor added to your research list.");
   };
 
-  const generateIdeas = () => {
+  const generateIdeas = async () => {
     const topic = topicInput.trim();
     if (!topic) return notify("Enter a topic or subject to generate ideas.");
-    const ideas = hooks.map((hook, index) => ({
-      id: Date.now() + index,
-      title: hook.replace("{topic}", topic),
-      topic,
-      angle: ["Curiosity gap", "Myth-busting", "Inside-the-body explanation", "Practical takeaway"][index],
-      status: "Draft",
-      createdAt: new Date().toISOString()
-    })).filter(item => !workspace.ideas.some(old => old.title.toLowerCase() === item.title.toLowerCase()));
-    if (!ideas.length) return notify("These ideas already exist. Try a different topic.");
-    setField("ideas", [...ideas, ...workspace.ideas]);
-    setTopicInput("");
-    notify("Four fresh concepts added to your idea board.");
+    setAiBusy(true);
+    try {
+      const response = await fetch("/.netlify/functions/generate-content", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: "ideas", topic })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "AI generation failed.");
+      let parsed;
+      try {
+        const cleaned = String(result.text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+        parsed = JSON.parse(cleaned);
+      } catch { throw new Error("Gemini returned an unexpected format. Please try again."); }
+      const rows = Array.isArray(parsed) ? parsed : parsed.ideas;
+      if (!Array.isArray(rows) || !rows.length) throw new Error("Gemini did not return any ideas.");
+      const ideas = rows.slice(0, 4).map((item, index) => ({
+        id: Date.now() + index, title: String(item.title || "Untitled concept"),
+        topic, angle: String(item.angle || "AI concept"),
+        hook: String(item.hook || ""), outline: String(item.outline || ""),
+        visualDirection: String(item.visualDirection || ""), status: "Draft",
+        createdAt: new Date().toISOString()
+      }));
+      setField("ideas", [...ideas, ...workspace.ideas]);
+      setTopicInput("");
+      notify("Gemini created fresh concepts for your idea board.");
+    } catch (error) {
+      notify(error.message || "Could not connect to Gemini. Please try again.");
+    } finally { setAiBusy(false); }
   };
 
-  const makeScript = () => {
+  const makeScript = async () => {
     if (!scriptTitle.trim()) return notify("Choose or enter a video title first.");
-    const draft = `[HOOK — 0–5 sec]\n${scriptTitle}.\n\n[EXPLANATION — 5–${Math.max(15, Number(scriptLength) - 12)} sec]\nStart with a clear, medically responsible explanation. Show the relevant body system with a simple visual. Explain the mechanism in short, accurate sentences.\n\n[KEY INSIGHT — ${Math.max(15, Number(scriptLength) - 12)}–${Math.max(25, Number(scriptLength) - 5)} sec]\nReveal the most useful or surprising fact. Avoid exaggeration and distinguish established evidence from uncertainty.\n\n[ENDING — final 5 sec]\nGive one practical takeaway and invite viewers to follow for more science-backed health explanations.\n\n[PRODUCTION NOTES]\nFormat: vertical 9:16. Target duration: ${scriptLength} seconds. Use clean 3D medical visuals, readable captions and a calm, engaging voice-over. Add sources for medical claims before publishing.`;
-    setScriptText(draft);
-    notify("A structured first-draft script is ready. Review medical claims and add sources.");
+    setAiBusy(true);
+    try {
+      const response = await fetch("/.netlify/functions/generate-content", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: "script", title: scriptTitle.trim(), duration: Number(scriptLength) })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "AI script generation failed.");
+      if (!result.text) throw new Error("Gemini returned an empty script.");
+      setScriptText(result.text);
+      notify("Gemini generated your video script. Verify medical claims and references before publishing.");
+    } catch (error) {
+      notify(error.message || "Could not connect to Gemini. Please try again.");
+    } finally { setAiBusy(false); }
   };
 
   const saveScript = () => {
@@ -189,12 +217,12 @@ function App() {
           </section>}
 
           {active === "Content ideas" && <section className="feature-page">
-            <div className="feature-card"><span className="card-kicker">STEP 3 · CONTENT STRATEGY</span><h2>Idea generator</h2><p>Enter a topic. The workspace creates four hook-and-angle variations to help you brainstorm. These are template-based drafts, not live AI research.</p><div className="channel-form"><input value={topicInput} onChange={e => setTopicInput(e.target.value)} onKeyDown={e => e.key === "Enter" && generateIdeas()} placeholder="e.g. What happens when you sleep only 5 hours?" /><button onClick={generateIdeas}><WandSparkles size={15} /> Generate ideas</button></div><div className="quick-topics"><span>Try:</span>{starterTopics.slice(0,3).map(topic => <button key={topic} onClick={() => setTopicInput(topic)}>{topic}</button>)}</div></div>
+            <div className="feature-card"><span className="card-kicker">STEP 3 · CONTENT STRATEGY</span><h2>Idea generator</h2><p>Enter a topic. The workspace creates four hook-and-angle variations to help you brainstorm. These are template-based drafts, not live AI research.</p><div className="channel-form"><input value={topicInput} onChange={e => setTopicInput(e.target.value)} onKeyDown={e => e.key === "Enter" && generateIdeas()} placeholder="e.g. What happens when you sleep only 5 hours?" /><button onClick={generateIdeas} disabled={aiBusy}><WandSparkles size={15} /> {aiBusy ? "Gemini is thinking..." : "Generate ideas with AI"}</button></div><div className="quick-topics"><span>Try:</span>{starterTopics.slice(0,3).map(topic => <button key={topic} onClick={() => setTopicInput(topic)}>{topic}</button>)}</div></div>
             <div className="feature-card"><span className="card-kicker">IDEA BOARD · {totalIdeas} SAVED</span><h2>Your concepts</h2><div className="idea-list">{workspace.ideas.length ? workspace.ideas.map(item => <div className="idea-item" key={item.id}><div><span className="idea-angle">{item.angle}</span><strong>{item.title}</strong><small>{new Date(item.createdAt).toLocaleDateString()}</small></div><div className="idea-actions"><button title="Use in video studio" onClick={() => {setSelectedIdea(String(item.id));setScriptTitle(item.title);setActive("Video studio");}}><FileText size={15} /></button><button title="Delete idea" onClick={() => setField("ideas", workspace.ideas.filter(x => x.id !== item.id))}><Trash2 size={15} /></button></div></div>) : <div className="empty-state">Your generated ideas will appear here.</div>}</div></div>
           </section>}
 
           {active === "Video studio" && <section className="feature-page studio-layout">
-            <div className="feature-card"><span className="card-kicker">STEP 4 · VIDEO PRODUCTION</span><h2>Script studio</h2><p>Build a structured first draft. Verify all medical statements and add trustworthy references before publishing.</p><label className="field-label">Video title / concept</label><input className="wide-input" value={scriptTitle} onChange={e => setScriptTitle(e.target.value)} placeholder="Enter your video concept" /><label className="field-label">Target duration</label><select className="wide-input" value={scriptLength} onChange={e => setScriptLength(e.target.value)}><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select><div className="studio-actions"><button className="primary-action" onClick={makeScript}><WandSparkles size={15} /> Draft script</button><button className="secondary-action" onClick={saveScript}><Save size={15} /> Save script</button></div></div>
+            <div className="feature-card"><span className="card-kicker">STEP 4 · VIDEO PRODUCTION</span><h2>Script studio</h2><p>Build a structured first draft. Verify all medical statements and add trustworthy references before publishing.</p><label className="field-label">Video title / concept</label><input className="wide-input" value={scriptTitle} onChange={e => setScriptTitle(e.target.value)} placeholder="Enter your video concept" /><label className="field-label">Target duration</label><select className="wide-input" value={scriptLength} onChange={e => setScriptLength(e.target.value)}><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select><div className="studio-actions"><button className="primary-action" onClick={makeScript} disabled={aiBusy}><WandSparkles size={15} /> {aiBusy ? "Gemini is writing..." : "Generate script with AI"}</button><button className="secondary-action" onClick={saveScript}><Save size={15} /> Save script</button></div></div>
             <div className="feature-card"><span className="card-kicker">SCRIPT EDITOR</span><h2>Production draft</h2><textarea className="script-editor" value={scriptText} onChange={e => setScriptText(e.target.value)} placeholder="Your script will appear here. You can edit it directly." /><div className="studio-actions"><button className="secondary-action" onClick={() => copyText(scriptText)} disabled={!scriptText}><Copy size={15} /> Copy script</button></div><div className="saved-list">{workspace.scripts.slice(0,5).map(item => <div className="saved-list-item" key={item.id}><button className="script-load" onClick={() => {setScriptTitle(item.title);setScriptText(item.body);}}>{item.title}</button><button aria-label="Delete script" onClick={() => setField("scripts", workspace.scripts.filter(x => x.id !== item.id))}><Trash2 size={15} /></button></div>)}</div></div>
           </section>}
 
@@ -204,7 +232,7 @@ function App() {
           </section>}
 
           {active === "Settings" && <section className="settings-grid">
-            <div className="settings-card"><span className="card-kicker">PROJECT STATUS</span><h2>Workspace configuration</h2><div className="setting-row"><span>Supabase URL/key</span><strong className={isSupabaseConfigured ? "ok" : "warning"}>{isSupabaseConfigured ? "Environment configured" : "Missing"}</strong></div><div className="setting-row"><span>Current storage</span><strong>Browser local storage</strong></div><div className="setting-row"><span>YouTube OAuth</span><strong className="warning">Not connected</strong></div><div className="setting-row"><span>AI generation API</span><strong className="warning">Not connected</strong></div><div className="setting-row"><span>Auto publishing</span><strong>Disabled · approval required</strong></div></div>
+            <div className="settings-card"><span className="card-kicker">PROJECT STATUS</span><h2>Workspace configuration</h2><div className="setting-row"><span>Supabase URL/key</span><strong className={isSupabaseConfigured ? "ok" : "warning"}>{isSupabaseConfigured ? "Environment configured" : "Missing"}</strong></div><div className="setting-row"><span>Current storage</span><strong>Browser local storage</strong></div><div className="setting-row"><span>YouTube OAuth</span><strong className="warning">Not connected</strong></div><div className="setting-row"><span>AI generation API</span><strong className="ok">Gemini server connection configured</strong></div><div className="setting-row"><span>Auto publishing</span><strong>Disabled · approval required</strong></div></div>
             <div className="settings-card"><span className="card-kicker">WORKSPACE DATA</span><h2>Backup your work</h2><p className="settings-help">Your current channel, competitors, ideas, scripts and manual analytics are saved in this browser. Export a backup before changing devices or clearing browser data.</p><button className="secondary-action" onClick={() => copyText(JSON.stringify(workspace,null,2))}><Copy size={15} /> Copy workspace backup</button><button className="danger-action" onClick={() => {if(window.confirm("Delete all locally saved channel, competitor, idea, script and analytics data?")){setWorkspace({channel:"",competitors:[],ideas:[],scripts:[],stats:{views:"",subscribers:"",watchHours:""}});notify("Local workspace cleared.");}}}><Trash2 size={15} /> Clear local workspace</button></div>
           </section>}
         </section>

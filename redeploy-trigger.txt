@@ -1,0 +1,1 @@
+Trigger a production rebuild after updating Netlify environment variables.

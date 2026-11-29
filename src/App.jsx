@@ -20,6 +20,8 @@ function App() {
   const [active, setActive] = useState("Overview");
   const [channelUrl, setChannelUrl] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [savedChannel, setSavedChannel] = useState(() => localStorage.getItem("yga_channel") || "");
+  const [message, setMessage] = useState("");
 
   return (
     <div className={sidebarOpen ? "app-shell sidebar-open" : "app-shell"}>
@@ -68,7 +70,27 @@ function App() {
             </div>
           )}
 
-          <section className="connect-card">
+          {active === "Settings" ? (
+            <section className="settings-grid">
+              <div className="settings-card">
+                <span className="card-kicker">PROJECT STATUS</span>
+                <h2>Agent configuration</h2>
+                <div className="setting-row"><span>Supabase</span><strong className={isSupabaseConfigured ? "ok" : "warning"}>{isSupabaseConfigured ? "Configured" : "Not configured"}</strong></div>
+                <div className="setting-row"><span>Channel baseline</span><strong>{savedChannel ? "Saved" : "Not added"}</strong></div>
+                <div className="setting-row"><span>Publishing</span><strong>Approval required</strong></div>
+              </div>
+              <div className="settings-card">
+                <span className="card-kicker">CHANNEL</span>
+                <h2>Current channel</h2>
+                <p className="settings-help">Your channel is stored locally for now. Database sync will be enabled once the channel tables are created.</p>
+                <div className="saved-channel">{savedChannel || "No channel added yet"}}</div>
+              </div>
+            </section>
+          ) : null}
+
+          {active !== "Settings" ? null : null}
+
+          {active !== "Settings" &&           <section className="connect-card">}
             <div className="connect-icon"><Youtube size={25} /></div>
             <div className="connect-copy">
               <span className="card-kicker">STEP 1 · CHANNEL BASELINE</span>
@@ -76,9 +98,9 @@ function App() {
               <p>The agent must review your existing videos first, so it can avoid repeated topics and build ideas around what you have already published.</p>
               <div className="channel-form">
                 <input value={channelUrl} onChange={e => setChannelUrl(e.target.value)} placeholder="Paste your YouTube channel URL or @handle" />
-                <button onClick={() => alert(channelUrl.trim() ? "Channel URL saved in this session. Connect Google/Supabase to begin importing channel data." : "Please enter your channel URL.")}>Add channel <span>→</span></button>
+                <button onClick={() => { const value = channelUrl.trim(); if (!value) { setMessage("Please enter your channel URL."); return; } localStorage.setItem("yga_channel", value); setSavedChannel(value); setMessage("Channel saved. Database import will be connected next."); }}>Add channel <span>→</span></button>
               </div>
-              <small>Read-only research first. No video will be published without your approval.</small>
+              <small>Read-only research first. No video will be published without your approval.</small>{message && <div className="form-message">{message}</div>}
             </div>
             <div className="connect-art"><div className="art-ring"><Youtube size={42} /></div><div className="art-spark">✦</div></div>
           </section>

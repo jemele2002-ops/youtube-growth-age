@@ -19,9 +19,11 @@ const navigation = [
 function App() {
   const [active, setActive] = useState("Overview");
   const [channelUrl, setChannelUrl] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="app-shell">
+    <div className={sidebarOpen ? "app-shell sidebar-open" : "app-shell"}>
+      <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><BrainCircuit size={22} /></div>
@@ -30,7 +32,7 @@ function App() {
         <div className="workspace-label">WORKSPACE</div>
         <nav>
           {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={active === label ? "nav-item active" : "nav-item"} onClick={() => setActive(label)}>
+            <button key={label} className={active === label ? "nav-item active" : "nav-item"} onClick={() => { setActive(label); setSidebarOpen(false); }}>
               <Icon size={18} /><span>{label}</span>
             </button>
           ))}
@@ -44,7 +46,7 @@ function App() {
 
       <main className="main">
         <header className="topbar">
-          <button className="mobile-menu" aria-label="Menu"><Menu size={20} /></button>
+          <button className="mobile-menu" aria-label="Menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={20} /></button>
           <div className="breadcrumb">Workspace <span>/</span> {active}</div>
           <div className="topbar-right"><span className="status-pill"><span /> Setup in progress</span></div>
         </header>

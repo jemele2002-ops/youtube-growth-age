@@ -122,7 +122,8 @@ function App() {
             <article className="workflow-card"><div className="step-number">02</div><div className="workflow-icon blue"><Target size={20} /></div><h3>Analyze competitors</h3><p>Review public videos, topics, titles, and view trends to identify content gaps.</p><span className="state planned">Planned</span></article>
             <article className="workflow-card"><div className="step-number">03</div><div className="workflow-icon amber"><Lightbulb size={20} /></div><h3>Generate ideas</h3><p>Create differentiated concepts, hooks, scripts, and scene-by-scene plans.</p><span className="state planned">Planned</span></article>
             <article className="workflow-card"><div className="step-number">04</div><div className="workflow-icon green"><Clapperboard size={20} /></div><h3>Prepare & publish</h3><p>Prepare production assets and request your approval before any upload.</p><span className="state planned">Planned</span></article>
-          </div>          <div className="bottom-note"><Activity size={16} /><span>Competitor private analytics are not accessible. The agent will use publicly available YouTube data and your own authorized channel analytics.</span></div>
+          </div>}
+          {active === "Overview" && <div className="bottom-note"><Activity size={16} /><span>Competitor private analytics are not accessible. The agent will use publicly available YouTube data and your own authorized channel analytics.</span></div>}
         </section>
       </main>
     </div>
